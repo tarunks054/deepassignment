@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Recipe Extractor & Meal Planner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css"
+    />
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background-color: #f5f5f7;
+        color: #1f2933;
+        margin: 0;
+        padding: 0;
+      }
+      .app-shell {
+        max-width: 1100px;
+        margin: 24px auto;
+        padding: 16px;
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin-bottom: 4px;
+      }
+      .tabs {
+        display: flex;
+        border-bottom: 1px solid #d0d7de;
+        margin-top: 16px;
+      }
+      .tab {
+        padding: 10px 16px;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        font-weight: 500;
+      }
+      .tab.active {
+        border-color: #2563eb;
+        color: #2563eb;
+      }
+      .card {
+        background: #ffffff;
+        border-radius: 10px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        padding: 16px 20px;
+        margin-top: 16px;
+      }
+      .field-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      input[type="text"] {
+        flex: 1;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid #d0d7de;
+        font-size: 0.95rem;
+      }
+      button {
+        border: none;
+        border-radius: 8px;
+        background-color: #2563eb;
+        color: #fff;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      button[disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .layout-two-col {
+        display: grid;
+        grid-template-columns: 2fr 1.4fr;
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .section-title {
+        font-weight: 600;
+        margin-top: 12px;
+        margin-bottom: 4px;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #6b7280;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background: #f9fafb;
+        font-weight: 600;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
+      .chip {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        background: #f3f4f6;
+        margin: 2px;
+      }
+      .error {
+        color: #b91c1c;
+        margin-top: 8px;
+        font-size: 0.9rem;
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 10px;
+        max-width: 900px;
+        width: 95%;
+        max-height: 90vh;
+        overflow: auto;
+        padding: 16px 20px;
+      }
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .checkbox-list {
+        margin-top: 8px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 0;
+      }
+      .pill {
+        border-radius: 999px;
+        background: #f9fafb;
+        padding: 4px 10px;
+        font-size: 0.8rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <script type="text/babel">
+      const API_BASE = "http://localhost:8000";
+
+      function RecipeDetail({ recipe }) {
+        if (!recipe) return null;
+        return (
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <div>
+                <h2 style={{ margin: 0 }}>{recipe.title}</h2>
+                <div style={{ marginTop: 4, fontSize: "0.9rem", color: "#6b7280" }}>
+                  <span className="pill">
+                    {recipe.cuisine || "Unknown cuisine"}
+                  </span>{" "}
+                  <span className="pill">
+                    Difficulty: {recipe.difficulty || "n/a"}
+                  </span>{" "}
+                  <span className="pill">
+                    Servings: {recipe.servings ?? "n/a"}
+                  </span>
+                </div>
+              </div>
+              <div style={{ textAlign: "right", fontSize: "0.85rem" }}>
+                <div>
+                  Prep: {recipe.prep_time || "—"} | Cook:{" "}
+                  {recipe.cook_time || "—"} | Total:{" "}
+                  {recipe.total_time || "—"}
+                </div>
+                <a
+                  href={recipe.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{ fontSize: "0.8rem", color: "#2563eb" }}
+                >
+                  Open source URL
+                </a>
+              </div>
+            </div>
+
+            <div className="layout-two-col">
+              <div>
+                <div className="section-title">Ingredients</div>
+                <ul>
+                  {recipe.ingredients?.map((ing, idx) => (
+                    <li key={idx}>
+                      {ing.quantity} {ing.unit} {ing.item}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="section-title">Instructions</div>
+                <ol>
+                  {recipe.instructions?.map((step, idx) => (
+                    <li key={idx} style={{ marginBottom: 4 }}>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div>
+                <div className="section-title">Nutrition (per serving)</div>
+                {recipe.nutrition_estimate ? (
+                  <ul>
+                    <li>Calories: {recipe.nutrition_estimate.calories}</li>
+                    <li>Protein: {recipe.nutrition_estimate.protein}</li>
+                    <li>Carbs: {recipe.nutrition_estimate.carbs}</li>
+                    <li>Fat: {recipe.nutrition_estimate.fat}</li>
+                  </ul>
+                ) : (
+                  <div style={{ fontSize: "0.9rem" }}>Not provided.</div>
+                )}
+
+                <div className="section-title">Substitutions</div>
+                {recipe.substitutions?.length ? (
+                  <ul>
+                    {recipe.substitutions.map((s, idx) => (
+                      <li key={idx}>{s}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div style={{ fontSize: "0.9rem" }}>None suggested.</div>
+                )}
+
+                <div className="section-title">Shopping list</div>
+                {recipe.shopping_list ? (
+                  <div>
+                    {Object.entries(recipe.shopping_list).map(
+                      ([group, items]) =>
+                        items?.length ? (
+                          <div key={group} style={{ marginBottom: 4 }}>
+                            <div style={{ fontWeight: 600, fontSize: "0.85rem" }}>
+                              {group.charAt(0).toUpperCase() + group.slice(1)}
+                            </div>
+                            <div>
+                              {items.map((i, idx) => (
+                                <span key={idx} className="chip">
+                                  {i}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "0.9rem" }}>Not generated.</div>
+                )}
+
+                <div className="section-title">Related recipes</div>
+                {recipe.related_recipes?.length ? (
+                  <ul>
+                    {recipe.related_recipes.map((r, idx) => (
+                      <li key={idx}>{r}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div style={{ fontSize: "0.9rem" }}>None listed.</div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        const [activeTab, setActiveTab] = React.useState("extract");
+        const [url, setUrl] = React.useState("");
+        const [loading, setLoading] = React.useState(false);
+        const [error, setError] = React.useState("");
+        const [currentRecipe, setCurrentRecipe] = React.useState(null);
+
+        const [history, setHistory] = React.useState([]);
+        const [historyLoading, setHistoryLoading] = React.useState(false);
+        const [modalRecipe, setModalRecipe] = React.useState(null);
+
+        const [selectedIds, setSelectedIds] = React.useState([]);
+        const [plannerList, setPlannerList] = React.useState(null);
+
+        React.useEffect(() => {
+          if (activeTab === "history") {
+            fetchHistory();
+          }
+        }, [activeTab]);
+
+        async function fetchHistory() {
+          setHistoryLoading(true);
+          try {
+            const res = await fetch(\`\${API_BASE}/api/recipes\`);
+            if (!res.ok) throw new Error("Failed to load history");
+            const data = await res.json();
+            setHistory(data);
+          } catch (e) {
+            console.error(e);
+          } finally {
+            setHistoryLoading(false);
+          }
+        }
+
+        async function handleExtract() {
+          setError("");
+          setCurrentRecipe(null);
+          if (!url) {
+            setError("Please enter a recipe URL.");
+            return;
+          }
+          setLoading(true);
+          try {
+            const res = await fetch(\`\${API_BASE}/api/recipes/extract\`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data.detail || "Extraction failed");
+            }
+            setCurrentRecipe(data);
+          } catch (e) {
+            setError(e.message);
+          } finally {
+            setLoading(false);
+          }
+        }
+
+        async function openDetails(id) {
+          try {
+            const res = await fetch(\`\${API_BASE}/api/recipes/\${id}\`);
+            if (!res.ok) throw new Error("Failed to fetch recipe");
+            const data = await res.json();
+            setModalRecipe(data);
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        function toggleSelect(id) {
+          setPlannerList(null);
+          setSelectedIds((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+          );
+        }
+
+        async function generateMealPlan() {
+          // Client-side merge of shopping lists from selected recipes.
+          try {
+            const merged = {
+              dairy: [],
+              produce: [],
+              pantry: [],
+              bakery: [],
+              other: [],
+            };
+            for (const id of selectedIds) {
+              const res = await fetch(\`\${API_BASE}/api/recipes/\${id}\`);
+              if (!res.ok) continue;
+              const r = await res.json();
+              if (r.shopping_list) {
+                Object.entries(r.shopping_list).forEach(([group, items]) => {
+                  if (!Array.isArray(items)) return;
+                  for (const item of items) {
+                    if (!merged[group].includes(item)) {
+                      merged[group].push(item);
+                    }
+                  }
+                });
+              } else if (Array.isArray(r.ingredients)) {
+                // fallback: just dump ingredient items into "other"
+                for (const ing of r.ingredients) {
+                  const label = \`\${ing.quantity} \${ing.unit} \${ing.item}\`.trim();
+                  if (!merged.other.includes(label)) {
+                    merged.other.push(label);
+                  }
+                }
+              }
+            }
+            setPlannerList(merged);
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        return (
+          <div className="app-shell">
+            <h1>Recipe Extractor &amp; Meal Planner</h1>
+            <div style={{ color: "#6b7280", fontSize: "0.95rem" }}>
+              Paste a recipe blog URL, extract structured data with an LLM, and keep
+              a history of your favourite recipes.
+            </div>
+
+            <div className="tabs">
+              <div
+                className={\`tab \${activeTab === "extract" ? "active" : ""}\`}
+                onClick={() => setActiveTab("extract")}
+              >
+                Extract Recipe
+              </div>
+              <div
+                className={\`tab \${activeTab === "history" ? "active" : ""}\`}
+                onClick={() => setActiveTab("history")}
+              >
+                Saved Recipes
+              </div>
+            </div>
+
+            {activeTab === "extract" && (
+              <>
+                <div className="card">
+                  <div className="section-title">Recipe URL</div>
+                  <div className="field-row">
+                    <input
+                      type="text"
+                      placeholder="https://www.allrecipes.com/recipe/23891/grilled-cheese-sandwich/"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                    />
+                    <button onClick={handleExtract} disabled={loading}>
+                      {loading ? "Extracting..." : "Extract Recipe"}
+                    </button>
+                  </div>
+                  {error && <div className="error">{error}</div>}
+                </div>
+                {currentRecipe && <RecipeDetail recipe={currentRecipe} />}
+              </>
+            )}
+
+            {activeTab === "history" && (
+              <>
+                <div className="card">
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <div>
+                      <div className="section-title">Saved recipes</div>
+                      <div style={{ fontSize: "0.9rem", color: "#6b7280" }}>
+                        Click a row to view details or select multiple recipes for a
+                        combined shopping list.
+                      </div>
+                    </div>
+                    <button
+                      onClick={generateMealPlan}
+                      disabled={!selectedIds.length}
+                    >
+                      Build Meal Plan ({selectedIds.length})
+                    </button>
+                  </div>
+
+                  {historyLoading ? (
+                    <div style={{ marginTop: 8 }}>Loading history...</div>
+                  ) : (
+                    <table style={{ marginTop: 12 }}>
+                      <thead>
+                        <tr>
+                          <th>Select</th>
+                          <th>Title</th>
+                          <th>Cuisine</th>
+                          <th>Difficulty</th>
+                          <th>Date</th>
+                          <th>Details</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {history.map((r) => (
+                          <tr key={r.id}>
+                            <td>
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.includes(r.id)}
+                                onChange={() => toggleSelect(r.id)}
+                              />
+                            </td>
+                            <td>{r.title}</td>
+                            <td>{r.cuisine || "—"}</td>
+                            <td>
+                              {r.difficulty ? (
+                                <span className="badge">{r.difficulty}</span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td>
+                              {new Date(r.created_at).toLocaleString(undefined, {
+                                dateStyle: "medium",
+                              })}
+                            </td>
+                            <td>
+                              <button onClick={() => openDetails(r.id)}>
+                                Details
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                        {!history.length && (
+                          <tr>
+                            <td colSpan="6" style={{ padding: 12, color: "#6b7280" }}>
+                              No recipes saved yet. Extract one on the other tab.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+
+                {plannerList && (
+                  <div className="card">
+                    <div className="section-title">Meal planner shopping list</div>
+                    <div>
+                      {Object.entries(plannerList).map(
+                        ([group, items]) =>
+                          items.length > 0 && (
+                            <div key={group} style={{ marginBottom: 6 }}>
+                              <strong>
+                                {group.charAt(0).toUpperCase() + group.slice(1)}:
+                              </strong>{" "}
+                              {items.join(", ")}
+                            </div>
+                          )
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {modalRecipe && (
+              <div className="modal-backdrop" onClick={() => setModalRecipe(null)}>
+                <div
+                  className="modal"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <div className="modal-header">
+                    <h2 style={{ margin: 0 }}>{modalRecipe.title}</h2>
+                    <button onClick={() => setModalRecipe(null)}>Close</button>
+                  </div>
+                  <RecipeDetail recipe={modalRecipe} />
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
+

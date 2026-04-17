@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+requests
+beautifulsoup4
+sqlalchemy
+psycopg2-binary
+pydantic
+langchain
+langchain-google-genai
+
